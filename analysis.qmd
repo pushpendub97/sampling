@@ -2,5 +2,94 @@
 title: "Sampling"
 author: "Pushpendu Biswas"
 format: html
+execute:
+  echo: false
 ---
+
+```{r}
+#| message: false
+library(tidyverse)
+library(primer.data)
+```
+
+```{r}
+shaming
+```
+
+```{r}
+set.seed(10)
+my_sample <- shaming |> 
+  slice_sample(n = 50)
+sample_mean <- mean(my_sample$age, na.rm = TRUE)
+sample_mean
+```
+
+```{r}
+sample_se <- sd(my_sample$age, na.rm = TRUE) / sqrt(nrow(my_sample))
+sample_se
+```
+
+```{r}
+truth <- mean(shaming$age, na.rm = TRUE)
+
+tibble(
+  mean = sample_mean,
+  xmin = sample_mean - 1.96 * sample_se,
+  xmax = sample_mean + 1.96 * sample_se
+) |> 
+  ggplot(aes(x = mean, y = 1)) +
+  geom_point() +
+  geom_errorbar(aes(xmin = xmin, xmax = xmax), width = 0.1) +
+  geom_vline(xintercept = truth, color = "red", linetype = "dashed") +
+  annotate("text", x = truth, y = 1.05, label = round(truth, 2), color = "red")
+```
+
+```{r}
+#| cache: true
+set.seed(10)
+samples <- map_dfr(1:1000, function(i) {
+  draw <- shaming |> 
+    slice_sample(n = 50)
+  
+  mean_val <- mean(draw$age, na.rm = TRUE)
+  se_val <- sd(draw$age, na.rm = TRUE) / sqrt(nrow(draw))
+  
+  tibble(
+    replicate = i,
+    sample_mean = mean_val,
+    standard_error = se_val,
+    lower = mean_val - 1.96 * se_val,
+    upper = mean_val + 1.96 * se_val
+  )
+})
+```
+
+```{r}
+samples |> 
+  summarize(fraction = mean(lower < truth & upper > truth)) |> 
+  pull(fraction)
+```
+
+```{r}
+samples |> 
+  slice_head(n = 100) |> 
+  ggplot(aes(x = sample_mean, y = replicate)) +
+  geom_point() +
+  geom_errorbar(aes(xmin = lower, xmax = upper)) +
+  geom_vline(xintercept = truth, color = "red", linetype = "dashed") +
+  labs(
+    title = "95% Confidence Intervals of Sample Means",
+    subtitle = "Approximately 95% of the confidence intervals contain the true population mean (49.79 years)",
+    x = "Sample Mean Age (years)",
+    y = "Sample Replicate Index",
+    caption = "Data source: shaming dataset from primer.data"
+  ) +
+  theme_minimal()
+```
+
+
+
+
+
+
 
