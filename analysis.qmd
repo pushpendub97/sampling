@@ -87,6 +87,111 @@ samples |>
   theme_minimal()
 ```
 
+```{r}
+set.seed(10)
+biased_sample <- shaming |> 
+  slice_sample(n = 50, weight_by = if_else(age > 40, 3, 1))
+
+biased_sample |> 
+  select(age, primary_06, sex) |> 
+  head()
+```
+
+```{r}
+set.seed(10)
+biased_sample <- shaming |> 
+  slice_sample(n = 50, weight_by = if_else(age > 40, 3, 1)) |> 
+  mutate(type = "Biased")
+
+set.seed(11)
+unbiased_sample <- shaming |> 
+  slice_sample(n = 50) |> 
+  mutate(type = "Unbiased")
+
+combined_samples <- bind_rows(biased_sample, unbiased_sample)
+
+combined_samples |> 
+  ggplot(aes(x = age)) +
+  geom_histogram(binwidth = 5, color = "white", fill = "steelblue") +
+  facet_wrap(~ type) +
+  theme_minimal() +
+  labs(
+    title = "Age Distribution Comparison",
+    x = "Age (years)",
+    y = "Count"
+  )
+```
+
+```{r}
+set.seed(10)
+biased_sample <- shaming |> 
+  slice_sample(n = 50, weight_by = if_else(age > 40, 3, 1)) |> 
+  mutate(type = "Biased")
+
+set.seed(11)
+unbiased_sample <- shaming |> 
+  slice_sample(n = 50) |> 
+  mutate(type = "Unbiased")
+
+combined_samples <- bind_rows(biased_sample, unbiased_sample)
+
+combined_samples |> 
+  ggplot(aes(x = age)) +
+  geom_histogram(binwidth = 5, color = "white", fill = "steelblue") +
+  facet_wrap(~ type) +
+  theme_minimal() +
+  labs(
+    title = "Age Distribution Comparison",
+    x = "Age (years)",
+    y = "Count"
+  )
+
+biased_mean <- mean(biased_sample$age, na.rm = TRUE)
+biased_se <- sd(biased_sample$age, na.rm = TRUE) / sqrt(nrow(biased_sample))
+biased_mean
+biased_se
+```
+
+```{r}
+#| cache: true
+set.seed(10)
+biased_samples <- map_dfr(1:1000, function(i) {
+  draw <- shaming |> 
+    slice_sample(n = 50, weight_by = if_else(age > 40, 3, 1))
+  
+  mean_val <- mean(draw$age, na.rm = TRUE)
+  se_val <- sd(draw$age, na.rm = TRUE) / sqrt(nrow(draw))
+  
+  tibble(
+    replicate = i,
+    sample_mean = mean_val,
+    standard_error = se_val,
+    lower = mean_val - 1.96 * se_val,
+    upper = mean_val + 1.96 * se_val
+  )
+})
+```
+
+```{r}
+biased_samples |> 
+  summarize(fraction = mean(lower < truth & upper > truth)) |> 
+  pull(fraction)
+```
+
+```{r}
+biased_samples |> 
+  ggplot(aes(x = sample_mean)) +
+  geom_density() +
+  geom_vline(xintercept = truth, color = "red", linetype = "dashed") +
+  geom_vline(xintercept = mean(biased_samples$sample_mean), color = "black", linetype = "solid")
+```
+
+
+
+
+
+
+
 
 
 
